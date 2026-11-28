@@ -1,0 +1,26 @@
+name = "retkikartta-proxy"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+# Deployed by .github/workflows/deploy-worker.yml on every push to main that
+# touches worker/. API keys are Cloudflare secrets (they survive deploys):
+#   wrangler secret put ORS_KEY
+#   wrangler secret put GH_KEY
+
+[vars]
+# Comma-separated list of origins allowed to call the worker from a browser.
+# Add http://localhost:5173 in .dev.vars for local development.
+ALLOWED_ORIGINS = "https://mattijkakko.github.io"
+
+[observability]
+enabled = true
+
+# 60 requests per minute per client IP (approximate, per Cloudflare location).
+# A long GraphHopper route is split into several requests, hence the higher limit.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
