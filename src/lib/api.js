@@ -1,5 +1,5 @@
-const GH_KEY  = import.meta.env.VITE_GH_KEY  ?? ''
-const ORS_KEY = import.meta.env.VITE_ORS_KEY ?? ''
+// Routing goes through our Cloudflare Worker (worker/) so API keys stay out of the bundle.
+const PROXY_URL = (import.meta.env.VITE_PROXY_URL || 'https://retkikartta-proxy.mattijkakko.workers.dev').replace(/\/$/, '')
 
 export async function geocode(query) {
   const r = await fetch(
@@ -48,16 +48,16 @@ function mergePaths(paths) {
 }
 
 async function fetchRouteORS(pts) {
-  const r = await fetch('https://api.openrouteservice.org/v2/directions/foot-hiking/geojson', {
+  const r = await fetch(`${PROXY_URL}/route/ors`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': ORS_KEY },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       coordinates: pts.map(p => [+p.lng.toFixed(6), +p.lat.toFixed(6)])
     }),
     signal: AbortSignal.timeout(12000)
   })
   const j = await r.json()
-  if (!r.ok) throw new Error(j?.error?.message || 'ORS HTTP ' + r.status)
+  if (!r.ok) throw new Error(j?.error || 'ORS HTTP ' + r.status)
   const feat = j.features?.[0]
   if (!feat) throw new Error('ORS: ei reittivaihtoehtoja')
   const props = feat.properties
@@ -73,18 +73,16 @@ async function fetchRouteGH(pts) {
   const chunks = chunkRoute(pts)
   const paths = []
   for (const chunk of chunks) {
-    const r = await fetch(`https://graphhopper.com/api/1/route?key=${GH_KEY}`, {
+    const r = await fetch(`${PROXY_URL}/route/gh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        profile: 'foot',
-        points: chunk.map(p => [+p.lng.toFixed(6), +p.lat.toFixed(6)]),
-        points_encoded: false
+        points: chunk.map(p => [+p.lng.toFixed(6), +p.lat.toFixed(6)])
       }),
       signal: AbortSignal.timeout(12000)
     })
     const j = await r.json()
-    if (!r.ok) throw new Error(j?.message || 'HTTP ' + r.status)
+    if (!r.ok) throw new Error(j?.error || 'HTTP ' + r.status)
     if (!j.paths?.length) throw new Error('Ei reittivaihtoehtoja')
     paths.push(j.paths[0])
   }
