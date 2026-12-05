@@ -87,7 +87,7 @@ export default {
       if (!env.ORS_KEY) return json({ error: 'Palvelin on konfiguroitu väärin' }, 500, cors);
       const coordinates = parsePoints(body?.coordinates, MAX_POINTS.ors);
       if (!coordinates) return json({ error: 'Virheelliset koordinaatit' }, 400, cors);
-      return forward('https://api.openrouteservice.org/v2/directions/foot-hiking/geojson', {
+      return forward('https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': env.ORS_KEY },
         body: JSON.stringify({ coordinates }),
